@@ -225,13 +225,13 @@
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 text-[#0284c7] text-xs font-bold mb-2.5 border border-sky-100">
           <span class="w-2 h-2 rounded-full bg-[#0284c7] animate-pulse"></span>
-          REAL-TIME FORM INPUT
+          FORM INPUT TERINTEGRASI
         </div>
         <h2 id="pageTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
           Tambah Informasi Dokter
         </h2>
         <p class="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-xl leading-relaxed">
-          Catat status cuti dokter, perubahan kuota, atau pergeseran jadwal konsultasi. Data otomatis tersinkronisasi ke Google Sheets dan Dashboard Informasi.
+          Catat status cuti dokter, perubahan kuota, atau pergeseran jadwal konsultasi. Data disimpan ke Google Sheets melalui Apps Script dan ditampilkan pada Dashboard Informasi.
         </p>
       </div>
       <div id="modeBadge" class="hidden sm:flex flex-col items-end shrink-0">
@@ -727,11 +727,11 @@
         </div>
         <div>
           <h3 class="font-bold text-slate-900 text-base">Hapus Informasi Dokter?</h3>
-          <p class="text-xs text-slate-500">Tindakan ini akan membatalkan status dokter dan menghapusnya dari dashboard.</p>
+          <p class="text-xs text-slate-500">Tindakan ini memberi status DIBATALKAN. Riwayat tetap tersimpan di Google Sheets.</p>
         </div>
       </div>
       <p class="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 mb-5 leading-relaxed">
-        Apakah Anda yakin ingin menghapus data informasi ini? Data pada Google Sheets akan dibersihkan dan perubahan akan disinkronkan secara realtime ke seluruh sistem.
+        Apakah Anda yakin ingin membatalkan informasi ini? Data tidak dihapus; status, waktu pembatalan, dan petugas tetap tercatat sebagai riwayat.
       </p>
       <div class="flex items-center justify-end gap-3">
         <button
@@ -745,7 +745,7 @@
           id="confirmDeleteBtn"
           onclick="executeDelete()"
           class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm shadow-rose-600/25 transition inline-flex items-center gap-1.5">
-          <span id="deleteBtnText">Ya, Hapus Data</span>
+          <span id="deleteBtnText">Ya, Batalkan Informasi</span>
           <span id="deleteSpinner" class="spinner hidden"></span>
         </button>
       </div>
@@ -762,58 +762,6 @@
       </div>
     </div>
   </div>
-
-  <!-- FIREBASE REALTIME SYNC -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    const firebaseConfig = {
-      apiKey: "AIzaSyBAZrQZUx98T4rxazaVQELJwHUimHp6P20",
-      authDomain: "database-8a4fc.firebaseapp.com",
-      databaseURL: "https://database-8a4fc-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "database-8a4fc",
-      storageBucket: "database-8a4fc.firebasestorage.app",
-      messagingSenderId: "159085690400",
-      appId: "1:159085690400:web:c9f6fe8fe58c89688f0645"
-    };
-    let firebaseReady = false;
-    try {
-      const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const db = getDatabase(app);
-      window.rsiFirebaseApp = app;
-      window.rsiFirebaseAuth = auth;
-      window.rsiFirebaseDb = db;
-      await signInAnonymously(auth);
-      firebaseReady = true;
-      window.firebaseReady = true;
-      console.log("[Firebase] Authentication Anonymous perawat berhasil.");
-    } catch (error) {
-      firebaseReady = false;
-      window.firebaseReady = false;
-      console.warn("[Firebase] perawat tidak aktif:", error);
-    }
-    window.notifyRealtimeUpdate = async function () {
-      if (!firebaseReady || !window.rsiFirebaseDb) {
-        console.warn("[Firebase] belum siap. Data Sheets tetap tersimpan.");
-        return false;
-      }
-      try {
-        const timestamp = Date.now();
-        await set(ref(window.rsiFirebaseDb, "realtime/lastUpdate"), {
-          timestamp: timestamp,
-          source: "portal_perawat",
-          event: "DATA_UPDATED"
-        });
-        console.log("[Firebase] Trigger realtime berhasil dikirim ke dashboard:", timestamp);
-        return true;
-      } catch (error) {
-        console.warn("[Firebase] Gagal trigger realtime:", error);
-        return false;
-      }
-    };
-  </script>
 
   <!-- APPLICATION SCRIPT LOGIC -->
   <script>
@@ -1187,7 +1135,7 @@
         const payload = {
           aksi: "hapus_info",
           ID_INFORMASI: editId,
-          DIHAPUS_OLEH: petugas
+          DIBATALKAN_OLEH: petugas
         };
 
         const response = await fetch(API_URL, {
@@ -1203,13 +1151,8 @@
           throw new Error(result.message || "Gagal menghapus informasi.");
         }
 
-        // Trigger realtime update via Firebase
-        if (typeof window.notifyRealtimeUpdate === "function") {
-          await window.notifyRealtimeUpdate();
-        }
-
         closeDeleteModal();
-        showToast("Berhasil Dihapus", "Informasi dokter berhasil dibatalkan.", "success");
+        showToast("Berhasil Dibatalkan", "Informasi berhasil dibatalkan. Riwayat tetap tersimpan.", "success");
         setTimeout(() => {
           window.location.href = "index.html";
         }, 1200);
@@ -1217,7 +1160,7 @@
         console.error(error);
         showToast("Gagal Menghapus", error.message || "Terjadi kendala saat menghapus data.", "error");
         confirmBtn.disabled = false;
-        btnText.textContent = "Ya, Hapus Data";
+        btnText.textContent = "Ya, Batalkan Informasi";
         spinner.classList.add("hidden");
       }
     }
@@ -1246,6 +1189,11 @@
       selectJenis(data.JENIS_INFORMASI || "DOKTER_IZIN");
       // Dokter
       if (data.ID_DOKTER) {
+        const exists = dokterData.some(d => String(d.id) === String(data.ID_DOKTER));
+        if (!exists) {
+          dokterData.push({id:data.ID_DOKTER,nama:data.NAMA_DOKTER||'Dokter tidak aktif',poli:data.POLI||'-',legacy:true});
+          renderDokterPengganti();
+        }
         dokterSelect.value = data.ID_DOKTER;
         dokterSelect.dispatchEvent(new Event("change"));
       }
@@ -1323,10 +1271,6 @@
         const result = await response.json();
         if (result.status !== "success") {
           throw new Error(result.message || "Data gagal disimpan.");
-        }
-        // Trigger realtime Firebase jika terhubung
-        if (typeof window.notifyRealtimeUpdate === "function") {
-          await window.notifyRealtimeUpdate();
         }
         showToast(
           "Berhasil Disimpan",
@@ -1424,7 +1368,7 @@
         POLI: dokter.poli || val("poli") || "",
         JENIS_INFORMASI: type,
         TGL_MULAI: tglMulai,
-        TGL_SELESAI: tglSelesai,
+        TGL_SELESAI: izinSampaiInfo === "YA" ? "SAMPAI_INFORMASI" : tglSelesai,
         IZIN_SAMPAI_INFO: izinSampaiInfo,
         SESI: sesi,
         TGL_MULAI_PRAKTEK: val("tglMulaiPraktek"),
