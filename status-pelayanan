@@ -56,7 +56,7 @@ button{font-family:inherit;cursor:pointer}.submit{width:100%;border:0;border-rad
   </main>
   <details class="config">
     <summary>Pengaturan koneksi API (hanya perlu diatur sekali pada perangkat ini)</summary>
-    <input id="apiUrl" placeholder="Tempel URL Web App Google Apps Script yang berakhiran /exec">
+    <input id="apiUrl" placeholder="https://script.google.com/macros/s/AKfycbxHNqfVkTu9onyXq3pXVMfApJRRRDOx8AmTThrHMl6TbubtSmz5b_XJxpuHzMbmdG4NKw/exec">
     <button class="submit" id="saveUrl" type="button">Simpan URL API</button>
     <p class="note">URL disimpan di browser perangkat ini. Gunakan URL deployment Web App Apps Script yang sama dengan dashboard RS Islam Bontang.</p>
   </details>
