@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status Praktik Selesai · RS Islam Bontang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--green:#006948;--dark:#051d11;--bg:#f3f5f8;--line:#e4e9e6;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:'Plus Jakarta Sans',sans-serif;color:#15231b}
+.wrap{max-width:900px;margin:34px auto;padding:0 18px}.top{background:linear-gradient(120deg,#051d11,#08734f);color:white;border-radius:20px;padding:26px;box-shadow:0 12px 30px #062a1820}
+.brand{font-size:12px;letter-spacing:1.5px;opacity:.8;font-weight:800}.top h1{font-size:25px;margin:10px 0 6px}.top p{margin:0;color:#d6eee2;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 4px 18px #0b29150a}
+h2{font-size:16px;margin:0 0 18px}.field{margin-bottom:16px}label{display:block;font-size:12px;font-weight:800;margin-bottom:8px;color:#425348}
+select,input{width:100%;border:1px solid #dce5df;border-radius:11px;padding:13px 12px;font:inherit;font-size:14px;background:#fff;color:#17251c;outline:none}
+select:focus,input:focus{border-color:var(--green);box-shadow:0 0 0 3px #00855d18}
+.sessions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.session{border:1px solid #dce5df;background:white;border-radius:11px;padding:13px 5px;font-weight:800;color:#34443a;cursor:pointer}.session.active{background:#e8f7ef;border:2px solid var(--green);color:var(--green);padding:12px 4px}
+button{font-family:inherit;cursor:pointer}.submit{width:100%;border:0;border-radius:12px;background:var(--green);color:white;font-weight:800;padding:15px;margin-top:4px;font-size:14px}.submit:disabled{opacity:.55;cursor:wait}
+.note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}.alert{display:none;padding:12px;border-radius:10px;font-size:12px;margin-top:12px}.alert.ok{display:block;background:#e9f8ef;color:#087044}.alert.err{display:block;background:#fff0ef;color:#b42318}
+.list{display:flex;flex-direction:column;gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;gap:11px;align-items:flex-start}.check{width:30px;height:30px;border-radius:50%;background:#e6f7ed;color:#087044;display:grid;place-items:center;font-weight:900;flex:none}.item b{font-size:13px}.item small{display:block;color:var(--muted);font-size:11px;margin-top:5px;line-height:1.5}.pill{margin-left:auto;background:#e8f7ef;color:#087044;border-radius:30px;padding:5px 8px;font-size:10px;font-weight:800;white-space:nowrap}
+.config{margin-top:18px}.config summary{font-size:12px;color:var(--muted);cursor:pointer;font-weight:700}.config input{margin-top:10px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{margin:16px auto}.top{padding:22px}.sessions{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">RS ISLAM BONTANG · SISTEM INFORMASI PELAYANAN</div>
+    <h1>Notifikasi Praktik Selesai</h1>
+    <p>Catat penyelesaian praktik poliklinik dengan beberapa pilihan sederhana.</p>
+  </header>
+  <main class="grid">
+    <section class="panel">
+      <h2>Input Praktik Selesai</h2>
+      <div class="field"><label for="poli">POLIKLINIK</label><select id="poli"><option value="">Memuat daftar poli...</option></select></div>
+      <div class="field"><label for="dokter">NAMA DOKTER</label><select id="dokter" disabled><option value="">Pilih poli terlebih dahulu</option></select></div>
+      <div class="field">
+        <label>SESI PRAKTIK</label>
+        <div class="sessions">
+          <button class="session active" type="button" data-session="PAGI">Pagi</button>
+          <button class="session" type="button" data-session="SIANG">Siang</button>
+          <button class="session" type="button" data-session="SORE">Sore</button>
+          <button class="session" type="button" data-session="MALAM">Malam</button>
+        </div>
+      </div>
+      <div class="field"><label for="petugas">NAMA PETUGAS (OPSIONAL)</label><input id="petugas" placeholder="Contoh: Petugas Poli"></div>
+      <button class="submit" id="submit">✓ SELESAI PRAKTIK</button>
+      <div id="message" class="alert"></div>
+      <p class="note">Tanggal dan jam penyelesaian diambil otomatis dari server (WITA). Satu dokter dapat memiliki catatan Pagi, Siang, Sore, dan Malam pada hari yang sama.</p>
+    </section>
+    <section class="panel">
+      <h2>Notifikasi Praktik Selesai Hari Ini</h2>
+      <div class="list" id="notifications"><div class="note">Memuat notifikasi...</div></div>
+      <p class="note">Hanya catatan yang sudah dikonfirmasi selesai yang ditampilkan.</p>
+    </section>
+  </main>
+  <details class="config">
+    <summary>Pengaturan koneksi API (hanya perlu diatur sekali pada perangkat ini)</summary>
+    <input id="apiUrl" placeholder="Tempel URL Web App Google Apps Script yang berakhiran /exec">
+    <button class="submit" id="saveUrl" type="button">Simpan URL API</button>
+    <p class="note">URL disimpan di browser perangkat ini. Gunakan URL deployment Web App Apps Script yang sama dengan dashboard RS Islam Bontang.</p>
+  </details>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let doctors = [], selectedSession = 'PAGI';
+const API_KEY = 'rsi_appscript_url';
+function apiUrl(){return (localStorage.getItem(API_KEY)||'').trim();}
+function showMessage(text,type){const el=$('message');el.textContent=text;el.className='alert '+type;}
+async function getApi(action,params={}){
+  const url=apiUrl(); if(!url) throw new Error('URL API belum diatur. Buka Pengaturan koneksi API.');
+  const u=new URL(url); u.searchParams.set('aksi',action);
+  Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));
+  const res=await fetch(u.toString()); const data=await res.json();
+  if(data.status!=='success') throw new Error(data.message||'Gagal mengambil data.');
+  return data.data;
+}
+async function postApi(payload){
+  const url=apiUrl(); if(!url) throw new Error('URL API belum diatur.');
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+  const data=await res.json();
+  if(data.status!=='success') throw new Error(data.message||'Gagal menyimpan data.');
+  return data;
+}
+function fillSelect(el,items,placeholder){
+  el.innerHTML=''; const first=document.createElement('option');first.value='';first.textContent=placeholder;el.appendChild(first);
+  items.forEach(item=>{const o=document.createElement('option');o.value=item.value;o.textContent=item.label;el.appendChild(o);});
+}
+async function loadMaster(){
+  const data=await getApi('get_status_master');
+  doctors=data.dokter||[];
+  const poli=data.poli||[];
+  fillSelect($('poli'),poli.map(p=>({value:p.id,label:p.nama})),'Pilih poliklinik');
+  $('dokter').disabled=true;
+}
+function updateDoctors(){
+  const poli=$('poli').value;
+  const list=doctors.filter(d=>(d.poli||'').trim().toLocaleLowerCase('id')===poli.trim().toLocaleLowerCase('id'));
+  fillSelect($('dokter'),list.map(d=>({value:d.id,label:d.nama+(d.spesialisasi?' · '+d.spesialisasi:'')})),'Pilih dokter');
+  $('dokter').disabled=!poli||!list.length;
+  if(poli&&!list.length) fillSelect($('dokter'),[],'Tidak ada dokter aktif untuk poli ini');
+}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadNotifications(){
+  const rows=await getApi('get_status_pelayanan');
+  const el=$('notifications');
+  if(!rows.length){el.innerHTML='<div class="note">Belum ada notifikasi praktik selesai hari ini.</div>';return;}
+  el.innerHTML=rows.map(x=>`<div class="item"><div class="check">✓</div><div><b>${escapeHtml(x.poli)}</b><small>${escapeHtml(x.dokter)}<br>Praktik ${escapeHtml(x.sesi)} selesai · ${escapeHtml(x.jam)} WITA</small></div><span class="pill">SELESAI</span></div>`).join('');
+}
+document.querySelectorAll('.session').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.session').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');selectedSession=btn.dataset.session;
+}));
+$('poli').addEventListener('change',updateDoctors);
+$('submit').addEventListener('click',async()=>{
+  const dokter=doctors.find(d=>String(d.id)===$('dokter').value);
+  if(!$('poli').value||!dokter){showMessage('Pilih poliklinik dan nama dokter terlebih dahulu.','err');return;}
+  const btn=$('submit');btn.disabled=true;btn.textContent='MENYIMPAN...';
+  try{
+    const result=await postApi({aksi:'simpan_status_pelayanan',ID_POLI:$('poli').value,NAMA_POLI:$('poli').selectedOptions[0].textContent,ID_DOKTER:dokter.id,NAMA_DOKTER:dokter.nama,SESI:selectedSession,INPUT_OLEH:$('petugas').value.trim()||'Petugas'});
+    showMessage(result.message||'Notifikasi berhasil disimpan.','ok');
+    await loadNotifications();
+  }catch(e){showMessage(e.message,'err');}
+  finally{btn.disabled=false;btn.textContent='✓ SELESAI PRAKTIK';}
+});
+$('saveUrl').addEventListener('click',async()=>{
+  const value=$('apiUrl').value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(value)){showMessage('Masukkan URL Web App Apps Script yang valid dan berakhiran /exec.','err');return;}
+  localStorage.setItem(API_KEY,value);showMessage('URL API tersimpan pada browser ini.','ok');
+  try{await loadMaster();await loadNotifications();}catch(e){showMessage(e.message,'err');}
+});
+$('apiUrl').value=apiUrl();
+(async()=>{if(!apiUrl())return;try{await loadMaster();await loadNotifications();}catch(e){showMessage(e.message,'err');}})();
+</script>
+</body></html>
