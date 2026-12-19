@@ -32,22 +32,34 @@
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     }
     .material-symbols-fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .sidebar {
+      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
   </style>
 </head>
-<body class="bg-[#f8fafc] min-h-screen flex flex-col md:flex-row antialiased">
-  <aside class="sidebar w-full md:w-72 bg-[#0a1f38] text-white flex flex-col shrink-0 border-r border-[#152e50] shadow-2xl z-20">
-    <div class="p-6 pb-5">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0093e9] to-[#80d0c7] flex items-center justify-center text-white shadow-lg shadow-sky-500/25 ring-2 ring-white/20">
-          <span class="material-symbols-outlined text-2xl material-symbols-fill text-white">medical_services</span>
+<body class="bg-[#f8fafc] min-h-screen flex flex-col md:flex-row antialiased overflow-x-clip">
+  <!-- Backdrop Mobile saat Sidebar terbuka -->
+  <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-30 hidden md:hidden" id="sidebarBackdrop" onclick="setSidebarCollapsed(true)"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar fixed md:sticky top-0 left-0 h-screen w-72 bg-[#0a1f38] text-white flex flex-col shrink-0 border-r border-[#152e50] shadow-2xl z-40 -translate-x-full md:translate-x-0 overflow-hidden" id="sidebar">
+    <div class="p-6 pb-5 w-72 shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0093e9] to-[#80d0c7] flex items-center justify-center text-white shadow-lg shadow-sky-500/25 ring-2 ring-white/20 shrink-0">
+            <span class="material-symbols-outlined text-2xl material-symbols-fill text-white">medical_services</span>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold tracking-tight text-white leading-tight truncate">Kuota Pasien</h1>
+            <p class="text-[11px] font-medium text-sky-400 tracking-wider uppercase mt-0.5 truncate">SISTEM PELAYANAN</p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-base font-bold tracking-tight text-white leading-tight">Kuota Pasien</h1>
-          <p class="text-[11px] font-medium text-sky-400 tracking-wider uppercase mt-0.5">SISTEM PELAYANAN</p>
-        </div>
+        <button aria-label="Sembunyikan sidebar" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors" id="btnHideSidebar" onclick="toggleSidebar()" title="Sembunyikan Sidebar" type="button">
+          <span class="material-symbols-outlined text-lg">left_panel_close</span>
+        </button>
       </div>
     </div>
-    <div class="p-4 flex-1 flex flex-col justify-between">
+    <div class="p-4 flex-1 flex flex-col justify-between w-72 overflow-y-auto custom-scrollbar">
       <div class="space-y-6">
         <div>
           <p class="px-3 text-[11px] font-bold text-slate-400/80 tracking-wider uppercase mb-3">MENU UTAMA</p>
@@ -104,17 +116,22 @@
     </div>
   </aside>
 
-  <main class="flex-1 min-w-0 flex flex-col bg-[#f8fafc]">
+  <main class="flex-1 min-w-0 w-full flex flex-col bg-[#f8fafc] transition-all">
     <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-6 sm:px-8 py-5 sticky top-0 z-10">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2 text-xs font-bold text-[#0284c7] tracking-wider uppercase mb-1">
-            <span>PELAYANAN POLIKLINIK</span>
-            <span class="text-slate-300">•</span>
-            <span class="text-slate-400 font-medium">GOOGLE SHEETS DATA (WITA)</span>
+        <div class="flex items-start gap-3.5 min-w-0">
+          <button aria-label="Tampilkan atau sembunyikan sidebar" class="mt-0.5 w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center shrink-0 shadow-sm transition-colors" id="btnToggleSidebarHeader" onclick="toggleSidebar()" title="Toggle Sidebar" type="button">
+            <span class="material-symbols-outlined text-xl" id="headerSidebarIcon">left_panel_open</span>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-xs font-bold text-[#0284c7] tracking-wider uppercase mb-1">
+              <span>PELAYANAN POLIKLINIK</span>
+              <span class="text-slate-300">•</span>
+              <span class="text-slate-400 font-medium">GOOGLE SHEETS DATA (WITA)</span>
+            </div>
+            <h1 id="pageHeaderTitle" class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Dashboard Informasi Dokter</h1>
+            <p id="pageHeaderSubtitle" class="text-sm text-slate-500 mt-0.5">Monitoring izin, perubahan kuota, dan jadwal pelayanan dokter poliklinik</p>
           </div>
-          <h1 id="pageHeaderTitle" class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Dashboard Informasi Dokter</h1>
-          <p id="pageHeaderSubtitle" class="text-sm text-slate-500 mt-0.5">Monitoring izin, perubahan kuota, dan jadwal pelayanan dokter poliklinik</p>
         </div>
         <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 self-start sm:self-center shrink-0">
           <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm" id="statusBadgeWrapper">
@@ -133,7 +150,7 @@
       </div>
     </header>
 
-    <section class="p-6 sm:p-8 space-y-6 max-w-[1440px] w-full mx-auto">
+    <section class="p-6 sm:p-8 space-y-6 w-full max-w-none mx-auto transition-all" id="mainSection">
       <!-- Status Praktik Selesai Hari Ini -->
       <div id="statusPelayananCard" class="bg-white rounded-3xl border border-emerald-200/80 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-emerald-100 bg-emerald-50/50 flex flex-wrap items-center justify-between gap-3">
@@ -152,7 +169,7 @@
             </button>
           </div>
         </div>
-        <div id="statusPelayananList" class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div id="statusPelayananList" class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
           <div class="text-sm text-slate-400 col-span-full">Memuat notifikasi praktik selesai...</div>
         </div>
       </div>
@@ -423,6 +440,62 @@
     let pendingDeleteJadwalId = null;
     let pendingCancelStatusId = null;
     let autoRefreshTimer = null;
+    let sidebarCollapsed = false;
+
+    function isDesktopViewport() {
+      return window.matchMedia('(min-width: 768px)').matches;
+    }
+
+    function applySidebarState() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      const headerIcon = document.getElementById('headerSidebarIcon');
+      const headerBtn = document.getElementById('btnToggleSidebarHeader');
+
+      if (isDesktopViewport()) {
+        backdrop.classList.add('hidden');
+        sidebar.classList.remove('-translate-x-full', 'translate-x-0');
+        if (sidebarCollapsed) {
+          sidebar.classList.remove('md:w-72', 'border-r');
+          sidebar.classList.add('md:w-0', 'border-r-0');
+          if (headerIcon) headerIcon.textContent = 'left_panel_open';
+          if (headerBtn) headerBtn.title = 'Tampilkan Sidebar (Full Dashboard)';
+        } else {
+          sidebar.classList.remove('md:w-0', 'border-r-0');
+          sidebar.classList.add('md:w-72', 'border-r');
+          if (headerIcon) headerIcon.textContent = 'left_panel_close';
+          if (headerBtn) headerBtn.title = 'Sembunyikan Sidebar';
+        }
+      } else {
+        sidebar.classList.remove('md:w-0', 'border-r-0');
+        sidebar.classList.add('w-72', 'border-r');
+        if (sidebarCollapsed) {
+          sidebar.classList.remove('translate-x-0');
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+          if (headerIcon) headerIcon.textContent = 'menu';
+          if (headerBtn) headerBtn.title = 'Buka Sidebar';
+        } else {
+          sidebar.classList.remove('-translate-x-full');
+          sidebar.classList.add('translate-x-0');
+          backdrop.classList.remove('hidden');
+          if (headerIcon) headerIcon.textContent = 'close';
+          if (headerBtn) headerBtn.title = 'Tutup Sidebar';
+        }
+      }
+    }
+
+    function setSidebarCollapsed(collapsed) {
+      sidebarCollapsed = Boolean(collapsed);
+      try {
+        localStorage.setItem('rsi_sidebar_collapsed', sidebarCollapsed ? '1' : '0');
+      } catch (e) {}
+      applySidebarState();
+    }
+
+    function toggleSidebar() {
+      setSidebarCollapsed(!sidebarCollapsed);
+    }
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, function(m) {
@@ -498,6 +571,10 @@
         btn.className = 'menu-button w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-medium text-sm text-slate-300 hover:text-white hover:bg-white/5 transition-all';
       });
       element.className = 'menu-button w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-semibold text-sm transition-all text-white bg-[#0284c7] shadow-lg shadow-sky-600/30';
+
+      if (!isDesktopViewport()) {
+        setSidebarCollapsed(true);
+      }
 
       if (category === 'JADWAL_DOKTER') {
         activeMode = 'JADWAL_DOKTER';
@@ -1052,6 +1129,14 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      try {
+        sidebarCollapsed = localStorage.getItem('rsi_sidebar_collapsed') === '1';
+      } catch (e) {
+        sidebarCollapsed = false;
+      }
+      applySidebarState();
+      window.addEventListener('resize', applySidebarState);
+
       refreshAllData();
       autoRefreshTimer = setInterval(() => {
         loadStatusPelayanan();
