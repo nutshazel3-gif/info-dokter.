@@ -122,4 +122,884 @@
             <span id="connectionStatus">Terhubung</span>
           </div>
           <button class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm active:scale-[0.98] transition-all" onclick="openJadwalFormModal()" type="button">
-            <span class="material-symbols-outlined text-base text-[#02
+            <span class="material-symbols-outlined text-base text-[#0284c7]">add_circle</span>
+            <span>Tambah Jadwal</span>
+          </button>
+          <button class="inline-flex items-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-sky-600/25 active:scale-[0.98] transition-all" onclick="refreshAllData()" type="button">
+            <span class="material-symbols-outlined text-base">refresh</span>
+            <span>Muat Ulang</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="p-6 sm:p-8 space-y-6 max-w-[1440px] w-full mx-auto">
+      <!-- Status Praktik Selesai Hari Ini -->
+      <div id="statusPelayananCard" class="bg-white rounded-3xl border border-emerald-200/80 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-emerald-100 bg-emerald-50/50 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><span class="material-symbols-outlined text-xl">task_alt</span></span>
+            <div>
+              <h2 class="font-bold text-slate-900 text-base">Status Praktik Selesai Hari Ini</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Notifikasi otomatis dari petugas poliklinik · WITA</p>
+            </div>
+            <span id="statusPelayananCount" class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full">0 Selesai</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="statusPelayananUpdated" class="text-xs text-slate-500">Memuat data...</span>
+            <button type="button" onclick="loadStatusPelayanan()" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors">
+              <span class="material-symbols-outlined text-sm">refresh</span> Segarkan
+            </button>
+          </div>
+        </div>
+        <div id="statusPelayananList" class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div class="text-sm text-slate-400 col-span-full">Memuat notifikasi praktik selesai...</div>
+        </div>
+      </div>
+
+      <!-- Filter & Pencarian -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center gap-3">
+          <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl pointer-events-none">search</span>
+            <input class="w-full bg-slate-50/70 border border-slate-200 rounded-2xl pl-12 pr-4 py-3 text-sm sm:text-base text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all" id="searchInput" oninput="renderActiveView()" placeholder="Cari pelayanan (nama dokter atau poli)..." type="search">
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3" id="infoFilterControls">
+            <select class="bg-slate-50/70 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-700 font-semibold" id="statusFilter" onchange="renderActiveView()">
+              <option value="SEMUA">Semua Status</option>
+              <option value="HARI_INI">Berlaku Hari Ini</option>
+              <option value="AKAN_DATANG">Akan Datang</option>
+            </select>
+            <select class="bg-slate-50/70 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-700 font-semibold" id="categoryFilter" onchange="syncSidebarActive(); renderActiveView();">
+              <option value="SEMUA">Semua Kategori Informasi</option>
+              <option value="DOKTER_IZIN">Izin Pelayanan</option>
+              <option value="PERUBAHAN_KUOTA">Perubahan Kuota</option>
+              <option value="PERUBAHAN_JAM">Perubahan Jam Praktik</option>
+            </select>
+          </div>
+
+          <div class="hidden flex-col sm:flex-row gap-3" id="jadwalFilterControls">
+            <select class="bg-slate-50/70 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-700 font-semibold" id="poliFilter" onchange="renderActiveView()">
+              <option value="SEMUA">Semua Poliklinik</option>
+            </select>
+            <select class="bg-slate-50/70 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-700 font-semibold" id="hariFilter" onchange="renderActiveView()">
+              <option value="SEMUA">Semua Hari</option>
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+              <option value="Minggu">Minggu</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Informasi / Izin Pelayanan -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden" id="informasiTableCard">
+        <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
+            <h2 class="font-bold text-slate-900 text-base sm:text-lg">Daftar Informasi &amp; Izin Pelayanan</h2>
+            <span class="bg-sky-50 text-[#0284c7] border border-sky-200 text-xs font-bold px-3 py-1 rounded-full" id="filteredBadge">0 Data</span>
+          </div>
+          <span class="text-xs sm:text-sm text-slate-500 font-medium">Format tanggal: DD-MM-YYYY</span>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-100 text-slate-500 text-xs font-bold tracking-wider uppercase bg-slate-50/70">
+                <th class="px-6 py-4">DOKTER</th>
+                <th class="px-6 py-4">POLIKLINIK</th>
+                <th class="px-6 py-4">JENIS INFORMASI</th>
+                <th class="px-6 py-4">MASA BERLAKU</th>
+                <th class="px-6 py-4">KETERANGAN</th>
+                <th class="px-6 py-4">STATUS</th>
+                <th class="px-6 py-4 text-center">ID</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm sm:text-[15px]" id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabel Jadwal & Kuota -->
+      <div class="hidden bg-white rounded-3xl border border-emerald-200/80 shadow-sm overflow-hidden" id="jadwalTableCard">
+        <div class="px-6 py-4 border-b border-emerald-100 bg-emerald-50/40 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+            <h2 class="font-bold text-slate-900 text-base sm:text-lg">Kuota Pasien &amp; Jadwal Praktik (WITA · AM/PM)</h2>
+            <span class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full" id="jadwalFilteredBadge">0 Jadwal</span>
+          </div>
+          <button class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors" onclick="openJadwalFormModal()" type="button">
+            <span class="material-symbols-outlined text-sm">add</span>
+            <span>Input Jadwal Baru</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-100 text-slate-500 text-xs font-bold tracking-wider uppercase bg-slate-50/70">
+                <th class="px-5 py-4 w-16">No</th>
+                <th class="px-5 py-4">Nama</th>
+                <th class="px-5 py-4">Poli</th>
+                <th class="px-5 py-4">Waktu Praktek (WITA)</th>
+                <th class="px-5 py-4">Kuota</th>
+                <th class="px-5 py-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm sm:text-[15px]" id="jadwalTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Form Jadwal (Tambah & Edit) -->
+  <div class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4 z-50" id="jadwalFormModal">
+    <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col border border-slate-100 max-h-[92vh]">
+      <div class="flex justify-between items-center bg-[#0a1f38] text-white px-6 py-5">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold" id="jadwalModalTitle">Input Jadwal Dokter Baru</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Simpan ke sheet JADWAL_DOKTER (WITA · AM/PM) dan catat audit di LOG</p>
+        </div>
+        <button class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 flex items-center justify-center" onclick="closeJadwalFormModal()" type="button">
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+      </div>
+      <form class="p-6 bg-[#f8fafc] space-y-4 overflow-y-auto custom-scrollbar" id="jadwalForm" onsubmit="submitJadwalForm(event)">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Dokter</label>
+            <select class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" id="selectDokterJadwal" onchange="onDokterSelectChange()" required>
+              <option value="">-- Pilih Dokter --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Poliklinik</label>
+            <input class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm uppercase" id="inputPoliDokter" placeholder="Contoh: PARU, THT" required type="text">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Ruang Pelayanan</label>
+            <input class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" id="inputRuangDokter" placeholder="Contoh: Poli 02 · Lantai 1" type="text">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-600 uppercase">Kuota Pasien</label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer">
+                <input class="rounded border-slate-300 text-emerald-600" id="inputKuotaTanpaBatas" onchange="toggleKuotaTanpaBatas()" type="checkbox">
+                <span>Tanpa Batas</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <input class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-mono disabled:opacity-50" id="inputKuotaDokter" min="0" step="1" type="number" value="0">
+              <button class="px-2.5 py-2 rounded-lg border bg-white text-xs font-mono font-semibold" onclick="setKuotaPreset(15)" type="button">15</button>
+              <button class="px-2.5 py-2 rounded-lg border bg-white text-xs font-mono font-semibold" onclick="setKuotaPreset(25)" type="button">25</button>
+              <button class="px-2.5 py-2 rounded-lg border bg-white text-xs font-mono font-semibold" onclick="setKuotaPreset(30)" type="button">30</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-bold text-slate-600 uppercase">Hari Praktik (Senin - Minggu)</label>
+            <button class="text-xs font-semibold text-[#0284c7] hover:underline" onclick="presetSeninJumat()" type="button">Pilih Senin - Jumat</button>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-7 gap-2" id="hariCheckboxGroup">
+            <label class="flex items-center gap-1.5 bg-white border rounded-xl px-2.5 py-2 text-xs cursor-pointer"><input name="hariPraktik" type="checkbox" value="Senin"><span>Senin</span></label>
+            <label class="flex items-center gap-1.5 bg-white border rounded-xl px-2.5 py-2 text-xs cursor-pointer"><input name="hariPraktik" type="checkbox" value="Selasa"><span>Selasa</span></label>
+            <label class="flex items-center gap-1.5 bg-white border rounded-xl px-2.5 py-2 text-xs cursor-pointer"><input name="hariPraktik" type="checkbox" value="Rabu"><span>Rabu</span></label>
+            <label class="flex items-center gap-1.5 bg-white border rounded-xl px-2.5 py-2 text-xs cursor-pointer"><input name="hariPraktik" type="checkbox" value="Kamis"><span>Kamis</span></label>
+            <label class="flex items-center gap-1.5 bg-white border rounded-xl px-2.5 py-2 text-xs cursor-pointer"><input name="hariPraktik" type="checkbox" value="Jumat"><span>Jumat</span></label>
+            <label class="flex items-center gap-1.5 bg-white border rounded-xl px-2.5 py-2 text-xs cursor-pointer"><input name="hariPraktik" type="checkbox" value="Sabtu"><span>Sabtu</span></label>
+            <label class="flex items-center gap-1.5 bg-white border rounded-xl px-2.5 py-2 text-xs cursor-pointer"><input name="hariPraktik" type="checkbox" value="Minggu"><span>Minggu</span></label>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-bold text-slate-600 uppercase">Jam Praktik (WITA · AM/PM)</label>
+            <button class="inline-flex items-center gap-1 text-xs font-semibold text-[#0284c7] hover:underline" id="btnAddSesi" onclick="addSesiRow()" type="button">
+              <span class="material-symbols-outlined text-sm">add</span> Tambah Sesi
+            </button>
+          </div>
+          <div class="space-y-2.5" id="sesiList"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Nama Petugas (Log Audit)</label>
+          <input class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" id="inputPetugasJadwal" placeholder="Contoh: Ns. Siti / Loket 1" type="text">
+        </div>
+
+        <p class="hidden text-xs font-semibold text-rose-600" id="jadwalFormError"></p>
+
+        <div class="flex justify-end gap-3 pt-2 border-t border-slate-200">
+          <button class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700" onclick="closeJadwalFormModal()" type="button">Batal</button>
+          <button class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white" id="btnSubmitJadwal" type="submit">
+            <span class="material-symbols-outlined text-sm">check</span> Simpan Jadwal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Nonaktifkan -->
+  <div class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4 z-50" id="confirmDeleteModal">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto">
+        <span class="material-symbols-outlined text-3xl">warning</span>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Nonaktifkan Jadwal Ini?</h3>
+        <p class="text-xs text-slate-500 mt-1" id="confirmDeleteText">Jadwal tidak akan tampil lagi, namun riwayat tetap tersimpan di sheet LOG.</p>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button class="flex-1 py-2.5 text-xs font-semibold border border-slate-300 rounded-xl" onclick="closeConfirmDeleteModal()" type="button">Batal</button>
+        <button class="flex-1 py-2.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl" id="btnDoDelete" onclick="executeDelete()" type="button">Ya, Nonaktifkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = (function() {
+      try {
+        return localStorage.getItem('rsi_appscript_url') ||
+          'https://script.google.com/macros/s/AKfycbxHNqfVkTu9onyXq3pXVMfApJRRRDOx8AmTThrHMl6TbubtSmz5b_XJxpuHzMbmdG4NKw/exec';
+      } catch (e) {
+        return 'https://script.google.com/macros/s/AKfycbxHNqfVkTu9onyXq3pXVMfApJRRRDOx8AmTThrHMl6TbubtSmz5b_XJxpuHzMbmdG4NKw/exec';
+      }
+    })();
+
+    let dokterMaster = [];
+    let dashboardData = [];
+    let jadwalDokterData = [];
+    let activeMode = 'INFORMASI';
+    let jadwalEditId = null;
+    let pendingDeleteJadwalId = null;
+    let autoRefreshTimer = null;
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, function(m) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+      });
+    }
+
+    function formatDateDmy(val) {
+      if (!val) return '-';
+      const raw = String(val).trim();
+      if (raw.toUpperCase() === 'SAMPAI_INFORMASI') return 'Sampai Informasi';
+
+      // ISO YYYY-MM-DD atau YYYY-MM-DDTHH:mm:ss
+      const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
+      }
+
+      // DD/MM/YYYY atau DD-MM-YYYY
+      const dmyMatch = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmyMatch) {
+        return `${String(dmyMatch[1]).padStart(2, '0')}-${String(dmyMatch[2]).padStart(2, '0')}-${dmyMatch[3]}`;
+      }
+
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}-${mm}-${yyyy}`;
+      }
+      return raw;
+    }
+
+    function to24hTime(val) {
+      const raw = String(val || '').trim();
+      if (!raw) return '';
+      const m12 = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (m12) {
+        let h = Number(m12[1]);
+        const period = m12[3].toUpperCase();
+        if (period === 'AM' && h === 12) h = 0;
+        if (period === 'PM' && h !== 12) h += 12;
+        return `${String(h).padStart(2, '0')}:${m12[2]}`;
+      }
+      const m24 = raw.match(/^(\d{1,2}):(\d{2})$/);
+      if (m24) return `${String(Number(m24[1])).padStart(2, '0')}:${m24[2]}`;
+      return '';
+    }
+
+    function formatWitaAmPm(val) {
+      const t24 = to24hTime(val);
+      if (!t24) return '';
+      const [hStr, mStr] = t24.split(':');
+      const h24 = Number(hStr);
+      const period = h24 >= 12 ? 'PM' : 'AM';
+      let h12 = h24 % 12;
+      if (h12 === 0) h12 = 12;
+      return `${String(h12).padStart(2, '0')}:${mStr} ${period}`;
+    }
+
+    function splitAmPmParts(val, fallbackHour = '08', fallbackMin = '00', fallbackPeriod = 'AM') {
+      const t24 = to24hTime(val);
+      if (!t24) return { time12: `${fallbackHour}:${fallbackMin}`, period: fallbackPeriod };
+      const [hStr, mStr] = t24.split(':');
+      const h24 = Number(hStr);
+      const period = h24 >= 12 ? 'PM' : 'AM';
+      let h12 = h24 % 12;
+      if (h12 === 0) h12 = 12;
+      return { time12: `${String(h12).padStart(2, '0')}:${mStr}`, period };
+    }
+
+    function setConnectionBadge(ok, label) {
+      const wrap = document.getElementById('statusBadgeWrapper');
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('connectionStatus');
+      txt.textContent = label || (ok ? 'Terhubung' : 'Gangguan');
+      wrap.className = ok
+        ? 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm'
+        : 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 shadow-sm';
+      dot.className = ok ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-rose-500';
+    }
+
+    async function apiGet(params) {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${API_URL}?${qs}`, { cache: 'no-store' });
+      const json = await res.json();
+      if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat data.');
+      return json.data;
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (json.status !== 'success') throw new Error(json.message || 'Gagal menyimpan data.');
+      return json;
+    }
+
+    function handleSidebarClick(element, category) {
+      document.querySelectorAll('#sidebarNav .menu-button').forEach(btn => {
+        btn.className = 'menu-button w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-medium text-sm text-slate-300 hover:text-white hover:bg-white/5 transition-all';
+      });
+      element.className = 'menu-button w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-semibold text-sm transition-all text-white bg-[#0284c7] shadow-lg shadow-sky-600/30';
+
+      if (category === 'JADWAL_DOKTER') {
+        activeMode = 'JADWAL_DOKTER';
+        document.getElementById('pageHeaderTitle').textContent = 'Kuota Pasien';
+        document.getElementById('pageHeaderSubtitle').textContent = 'Pantau ketersediaan kuota pasien per poli (WITA · AM/PM)';
+        document.getElementById('infoFilterControls').classList.add('hidden');
+        document.getElementById('jadwalFilterControls').classList.remove('hidden');
+        document.getElementById('jadwalFilterControls').classList.add('flex');
+        document.getElementById('informasiTableCard').classList.add('hidden');
+        document.getElementById('jadwalTableCard').classList.remove('hidden');
+        loadJadwalDokter();
+      } else {
+        activeMode = 'INFORMASI';
+        document.getElementById('pageHeaderTitle').textContent = 'Dashboard Informasi Dokter';
+        document.getElementById('pageHeaderSubtitle').textContent = 'Monitoring izin, perubahan kuota, dan jadwal pelayanan dokter poliklinik';
+        document.getElementById('jadwalFilterControls').classList.add('hidden');
+        document.getElementById('jadwalFilterControls').classList.remove('flex');
+        document.getElementById('infoFilterControls').classList.remove('hidden');
+        document.getElementById('jadwalTableCard').classList.add('hidden');
+        document.getElementById('informasiTableCard').classList.remove('hidden');
+        document.getElementById('categoryFilter').value = category;
+        renderActiveView();
+      }
+    }
+
+    function syncSidebarActive() {
+      const cat = document.getElementById('categoryFilter').value;
+      const buttons = Array.from(document.querySelectorAll('#sidebarNav .menu-button'));
+      const map = { SEMUA: 0, DOKTER_IZIN: 2, PERUBAHAN_KUOTA: 3, PERUBAHAN_JAM: 4 };
+      const idx = map[cat] ?? 0;
+      buttons.forEach((btn, i) => {
+        btn.className = i === idx
+          ? 'menu-button w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-semibold text-sm transition-all text-white bg-[#0284c7] shadow-lg shadow-sky-600/30'
+          : 'menu-button w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-medium text-sm text-slate-300 hover:text-white hover:bg-white/5 transition-all';
+      });
+    }
+
+    async function loadDokterMaster() {
+      try {
+        dokterMaster = await apiGet({ aksi: 'get_dokter' });
+        const sel = document.getElementById('selectDokterJadwal');
+        sel.innerHTML = '<option value="">-- Pilih Dokter --</option>';
+        dokterMaster.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = `${d.nama}${d.poli ? ' (' + d.poli + ')' : ''}`;
+          opt.dataset.nama = d.nama;
+          opt.dataset.poli = d.poli || '';
+          sel.appendChild(opt);
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function onDokterSelectChange() {
+      const sel = document.getElementById('selectDokterJadwal');
+      const opt = sel.options[sel.selectedIndex];
+      if (opt && opt.dataset.poli && !document.getElementById('inputPoliDokter').value) {
+        document.getElementById('inputPoliDokter').value = opt.dataset.poli.toUpperCase();
+      }
+    }
+
+    async function loadDashboard() {
+      try {
+        dashboardData = await apiGet({ aksi: 'get_dashboard' });
+        setConnectionBadge(true, 'Terhubung');
+        if (activeMode === 'INFORMASI') renderInformasiTable();
+      } catch (err) {
+        setConnectionBadge(false, 'Gangguan');
+        console.error(err);
+      }
+    }
+
+    async function loadStatusPelayanan() {
+      try {
+        const rows = await apiGet({ aksi: 'get_status_pelayanan' });
+        document.getElementById('statusPelayananCount').textContent = `${rows.length} Selesai`;
+        document.getElementById('statusPelayananUpdated').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA';
+        const box = document.getElementById('statusPelayananList');
+        if (!rows.length) {
+          box.innerHTML = '<div class="text-sm text-slate-400 col-span-full">Belum ada laporan praktik selesai hari ini.</div>';
+          return;
+        }
+        box.innerHTML = rows.map(r => `
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 flex items-start justify-between gap-3">
+            <div>
+              <div class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(r.dokter)}</div>
+              <div class="text-xs sm:text-sm text-slate-600 mt-0.5">${escapeHtml(r.poli)} · <span class="font-semibold text-emerald-700">${escapeHtml(r.sesi)}</span></div>
+            </div>
+            <span class="text-xs font-mono font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg">${escapeHtml(formatWitaAmPm(r.jam) || r.jam || 'SELESAI')}</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        document.getElementById('statusPelayananUpdated').textContent = 'Gagal memuat';
+      }
+    }
+
+    async function loadJadwalDokter() {
+      try {
+        jadwalDokterData = await apiGet({ aksi: 'get_jadwal', semua: 'TIDAK' });
+        const poliSelect = document.getElementById('poliFilter');
+        const currentPoli = poliSelect.value || 'SEMUA';
+        const polis = Array.from(new Set(jadwalDokterData.map(j => j.POLI).filter(Boolean))).sort();
+        poliSelect.innerHTML = '<option value="SEMUA">Semua Poliklinik</option>' +
+          polis.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        if (polis.includes(currentPoli)) poliSelect.value = currentPoli;
+
+        setConnectionBadge(true, 'Terhubung');
+        renderJadwalTable();
+      } catch (err) {
+        setConnectionBadge(false, 'Gangguan');
+        document.getElementById('jadwalTableBody').innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-rose-600 text-sm">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderActiveView() {
+      if (activeMode === 'JADWAL_DOKTER') renderJadwalTable();
+      else renderInformasiTable();
+    }
+
+    function renderInformasiTable() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      const cat = document.getElementById('categoryFilter').value;
+
+      const filtered = dashboardData.filter(item => {
+        if (status !== 'SEMUA' && item.STATUS_HARI_INI !== status) return false;
+        if (cat !== 'SEMUA' && String(item.JENIS_INFORMASI || '').toUpperCase() !== cat) return false;
+        if (q) {
+          const hay = `${item.NAMA_DOKTER || ''} ${item.POLI || ''} ${item.KETERANGAN || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('filteredBadge').textContent = `${filtered.length} Data`;
+      const tbody = document.getElementById('tableBody');
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-10 text-center text-slate-400 text-sm">Tidak ada informasi yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const badge = item.STATUS_HARI_INI === 'HARI_INI'
+          ? '<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Hari Ini</span>'
+          : '<span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">Akan Datang</span>';
+
+        const tglMulai = formatDateDmy(item.TGL_MULAI);
+        const tglSelesai = formatDateDmy(item.TGL_SELESAI);
+        const masaBerlaku = item.TGL_SELESAI ? `${tglMulai} s/d ${tglSelesai}` : tglMulai;
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-6 py-4 font-bold text-slate-900">${escapeHtml(item.NAMA_DOKTER)}</td>
+            <td class="px-6 py-4 uppercase font-bold text-slate-700">${escapeHtml(item.POLI)}</td>
+            <td class="px-6 py-4 text-sm font-semibold text-slate-700">${escapeHtml(item.JENIS_INFORMASI)}</td>
+            <td class="px-6 py-4 text-sm sm:text-[15px] font-mono font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(masaBerlaku)}</td>
+            <td class="px-6 py-4 text-sm text-slate-700">${escapeHtml(item.KETERANGAN || '-')}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${badge}</td>
+            <td class="px-6 py-4 text-center text-xs font-mono text-slate-500">${escapeHtml(item.ID_INFORMASI)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderJadwalTable() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const poli = document.getElementById('poliFilter').value;
+      const hari = document.getElementById('hariFilter').value;
+
+      const filtered = jadwalDokterData.filter(item => {
+        if (poli !== 'SEMUA' && item.POLI !== poli) return false;
+        if (hari !== 'SEMUA' && !(item.HARI || []).includes(hari)) return false;
+        if (q) {
+          const hay = `${item.NAMA_DOKTER} ${item.POLI} ${(item.HARI || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('jadwalFilteredBadge').textContent = `${filtered.length} Jadwal`;
+      const tbody = document.getElementById('jadwalTableBody');
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-10 text-center text-slate-400 text-sm">Belum ada jadwal praktik yang sesuai.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item, idx) => {
+        const chips = (item.HARI || []).map(h =>
+          `<span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mr-1 mb-1">${escapeHtml(h)}</span>`
+        ).join('');
+        const mulaiAmPm = item.JAM_MULAI_AMPM || formatWitaAmPm(item.JAM_MULAI);
+        const selesaiAmPm = item.SAMPAI_SELESAI === 'YA'
+          ? 'Selesai'
+          : (item.JAM_SELESAI_AMPM || formatWitaAmPm(item.JAM_SELESAI));
+        const jamText = `${escapeHtml(mulaiAmPm)} - ${escapeHtml(selesaiAmPm)} WITA (${escapeHtml(item.LABEL_WAKTU)})`;
+
+        const kuotaText = item.TANPA_BATAS === 'YA'
+          ? '<span class="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">Tanpa Batas</span>'
+          : `<span class="text-sm sm:text-[15px] font-bold text-slate-900">${Number(item.KUOTA || 0)} Pasien</span>`;
+
+        const izinBadge = item.IS_IZIN_HARI_INI
+          ? `<div class="mt-1"><span class="inline-block text-xs font-bold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-full">Izin Hari Ini: ${escapeHtml(item.KETERANGAN_IZIN)}</span></div>`
+          : '';
+
+        return `
+          <tr class="hover:bg-emerald-50/20">
+            <td class="px-5 py-4 font-mono text-sm text-slate-500">${idx + 1}</td>
+            <td class="px-5 py-4">
+              <div class="font-bold text-slate-900">${escapeHtml(item.NAMA_DOKTER)}</div>
+              ${item.RUANG ? `<div class="text-xs text-slate-500">${escapeHtml(item.RUANG)}</div>` : ''}
+              ${izinBadge}
+            </td>
+            <td class="px-5 py-4 font-bold uppercase text-sm text-slate-700">${escapeHtml(item.POLI)}</td>
+            <td class="px-5 py-4">
+              <div>${chips}</div>
+              <div class="text-sm font-semibold text-emerald-700 mt-0.5">${jamText}</div>
+            </td>
+            <td class="px-5 py-4 whitespace-nowrap">${kuotaText}</td>
+            <td class="px-5 py-4 text-right whitespace-nowrap space-x-1.5">
+              <button class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700" onclick="openEditJadwalModal('${escapeHtml(item.ID_JADWAL)}')" type="button">Edit</button>
+              <button class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs sm:text-sm font-semibold text-rose-700" onclick="askNonaktifkanJadwal('${escapeHtml(item.ID_JADWAL)}', '${escapeHtml(item.NAMA_DOKTER)}')" type="button">Nonaktifkan</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function createSesiRowHtml(index, mulai = '08:00', selesai = '12:00', sampaiSelesai = false) {
+      const m = splitAmPmParts(mulai, '08', '00', 'AM');
+      const s = splitAmPmParts(selesai, '12', '00', 'PM');
+      return `
+        <div class="sesi-item bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="sesi-label text-xs font-bold text-[#0284c7] uppercase">Sesi ${index} (WITA)</span>
+            ${index > 1 ? '<button type="button" onclick="this.closest(\'.sesi-item\').remove(); renumberSesi();" class="text-xs text-rose-600 font-semibold">Hapus</button>' : '<span class="text-xs text-slate-400">Sesi Utama</span>'}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Jam Mulai (AM/PM WITA)</label>
+              <div class="flex gap-1.5">
+                <input class="sesi-mulai w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" placeholder="08:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" required type="text" value="${m.time12}">
+                <select class="sesi-mulai-ampm bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold">
+                  <option value="AM" ${m.period === 'AM' ? 'selected' : ''}>AM</option>
+                  <option value="PM" ${m.period === 'PM' ? 'selected' : ''}>PM</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-500">Jam Selesai (AM/PM WITA)</label>
+                <label class="inline-flex items-center gap-1 text-xs text-slate-500 cursor-pointer">
+                  <input class="sesi-selesai-cb rounded border-slate-300" onchange="toggleRowSampaiSelesai(this)" type="checkbox" ${sampaiSelesai ? 'checked' : ''}>
+                  <span>Sampai Selesai</span>
+                </label>
+              </div>
+              <div class="flex gap-1.5">
+                <input class="sesi-selesai w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono disabled:opacity-50" placeholder="12:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" type="text" value="${sampaiSelesai ? '' : s.time12}" ${sampaiSelesai ? 'disabled' : ''}>
+                <select class="sesi-selesai-ampm bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold disabled:opacity-50" ${sampaiSelesai ? 'disabled' : ''}>
+                  <option value="AM" ${s.period === 'AM' ? 'selected' : ''}>AM</option>
+                  <option value="PM" ${s.period === 'PM' ? 'selected' : ''}>PM</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addSesiRow() {
+      const list = document.getElementById('sesiList');
+      const count = list.querySelectorAll('.sesi-item').length + 1;
+      list.insertAdjacentHTML('beforeend', createSesiRowHtml(count, '16:00', '19:00', false));
+    }
+
+    function renumberSesi() {
+      document.querySelectorAll('#sesiList .sesi-label').forEach((el, i) => {
+        el.textContent = `Sesi ${i + 1} (WITA)`;
+      });
+    }
+
+    function toggleRowSampaiSelesai(cb) {
+      const item = cb.closest('.sesi-item');
+      const input = item.querySelector('.sesi-selesai');
+      const sel = item.querySelector('.sesi-selesai-ampm');
+      input.disabled = cb.checked;
+      sel.disabled = cb.checked;
+      if (cb.checked) input.value = '';
+    }
+
+    function toggleKuotaTanpaBatas() {
+      const cb = document.getElementById('inputKuotaTanpaBatas');
+      document.getElementById('inputKuotaDokter').disabled = cb.checked;
+    }
+
+    function setKuotaPreset(val) {
+      document.getElementById('inputKuotaTanpaBatas').checked = false;
+      const inp = document.getElementById('inputKuotaDokter');
+      inp.disabled = false;
+      inp.value = val;
+    }
+
+    function presetSeninJumat() {
+      const targets = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+      document.querySelectorAll('input[name="hariPraktik"]').forEach(cb => {
+        cb.checked = targets.includes(cb.value);
+      });
+    }
+
+    function openJadwalFormModal() {
+      jadwalEditId = null;
+      document.getElementById('jadwalModalTitle').textContent = 'Input Jadwal Dokter Baru';
+      document.getElementById('btnAddSesi').classList.remove('hidden');
+      document.getElementById('selectDokterJadwal').value = '';
+      document.getElementById('inputPoliDokter').value = '';
+      document.getElementById('inputRuangDokter').value = '';
+      document.getElementById('inputKuotaTanpaBatas').checked = false;
+      document.getElementById('inputKuotaDokter').disabled = false;
+      document.getElementById('inputKuotaDokter').value = 20;
+      document.getElementById('sesiList').innerHTML = createSesiRowHtml(1, '08:00', '12:00', false);
+      document.getElementById('jadwalFormError').classList.add('hidden');
+      presetSeninJumat();
+
+      const modal = document.getElementById('jadwalFormModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditJadwalModal(idJadwal) {
+      const item = jadwalDokterData.find(j => j.ID_JADWAL === idJadwal);
+      if (!item) return;
+
+      jadwalEditId = item.ID_JADWAL;
+      document.getElementById('jadwalModalTitle').textContent = 'Edit Jadwal & Kuota Dokter';
+      document.getElementById('btnAddSesi').classList.add('hidden');
+
+      document.getElementById('selectDokterJadwal').value = item.ID_DOKTER || '';
+      document.getElementById('inputPoliDokter').value = item.POLI || '';
+      document.getElementById('inputRuangDokter').value = item.RUANG || '';
+      const tanpaBatas = item.TANPA_BATAS === 'YA';
+      document.getElementById('inputKuotaTanpaBatas').checked = tanpaBatas;
+      document.getElementById('inputKuotaDokter').disabled = tanpaBatas;
+      document.getElementById('inputKuotaDokter').value = item.KUOTA ?? 0;
+
+      document.querySelectorAll('input[name="hariPraktik"]').forEach(cb => {
+        cb.checked = (item.HARI || []).includes(cb.value);
+      });
+
+      const sampaiSelesai = item.SAMPAI_SELESAI === 'YA';
+      document.getElementById('sesiList').innerHTML = createSesiRowHtml(
+        1,
+        item.JAM_MULAI || '08:00',
+        sampaiSelesai ? '' : (item.JAM_SELESAI || '12:00'),
+        sampaiSelesai
+      );
+      document.getElementById('jadwalFormError').classList.add('hidden');
+
+      const modal = document.getElementById('jadwalFormModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeJadwalFormModal() {
+      const modal = document.getElementById('jadwalFormModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitJadwalForm(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('jadwalFormError');
+      errEl.classList.add('hidden');
+
+      const sel = document.getElementById('selectDokterJadwal');
+      const opt = sel.options[sel.selectedIndex];
+      const idDokter = sel.value;
+      const namaDokter = opt && opt.dataset.nama ? opt.dataset.nama : '';
+      const poli = document.getElementById('inputPoliDokter').value.trim().toUpperCase();
+      const ruang = document.getElementById('inputRuangDokter').value.trim();
+      const tanpaBatas = document.getElementById('inputKuotaTanpaBatas').checked;
+      const kuota = Number(document.getElementById('inputKuotaDokter').value || 0);
+      const petugas = document.getElementById('inputPetugasJadwal').value.trim() || 'Petugas';
+
+      const hari = Array.from(document.querySelectorAll('input[name="hariPraktik"]:checked')).map(cb => cb.value);
+      const sesiRows = Array.from(document.querySelectorAll('#sesiList .sesi-item')).map(row => {
+        const mulaiRaw = row.querySelector('.sesi-mulai').value.trim();
+        const mulaiPeriod = row.querySelector('.sesi-mulai-ampm').value;
+        const selesaiRaw = row.querySelector('.sesi-selesai').value.trim();
+        const selesaiPeriod = row.querySelector('.sesi-selesai-ampm').value;
+        const sampaiSelesai = row.querySelector('.sesi-selesai-cb').checked;
+
+        return {
+          jamMulai: to24hTime(`${mulaiRaw} ${mulaiPeriod}`),
+          jamSelesai: sampaiSelesai ? '' : to24hTime(`${selesaiRaw} ${selesaiPeriod}`),
+          sampaiSelesai
+        };
+      });
+
+      if (!idDokter) {
+        errEl.textContent = 'Pilih dokter terlebih dahulu.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!hari.length) {
+        errEl.textContent = 'Pilih minimal satu hari praktik.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitJadwal');
+      btn.disabled = true;
+
+      try {
+        if (jadwalEditId) {
+          const s = sesiRows[0];
+          await apiPost({
+            aksi: 'update_jadwal',
+            ID_JADWAL: jadwalEditId,
+            ID_DOKTER: idDokter,
+            NAMA_DOKTER: namaDokter,
+            POLI: poli,
+            RUANG: ruang,
+            HARI: hari,
+            JAM_MULAI: s.jamMulai,
+            JAM_SELESAI: s.sampaiSelesai ? '' : s.jamSelesai,
+            SAMPAI_SELESAI: s.sampaiSelesai ? 'YA' : 'TIDAK',
+            KUOTA: kuota,
+            TANPA_BATAS: tanpaBatas ? 'YA' : 'TIDAK',
+            INPUT_OLEH: petugas
+          });
+        } else {
+          for (const s of sesiRows) {
+            await apiPost({
+              aksi: 'simpan_jadwal',
+              ID_DOKTER: idDokter,
+              NAMA_DOKTER: namaDokter,
+              POLI: poli,
+              RUANG: ruang,
+              HARI: hari,
+              JAM_MULAI: s.jamMulai,
+              JAM_SELESAI: s.sampaiSelesai ? '' : s.jamSelesai,
+              SAMPAI_SELESAI: s.sampaiSelesai ? 'YA' : 'TIDAK',
+              KUOTA: kuota,
+              TANPA_BATAS: tanpaBatas ? 'YA' : 'TIDAK',
+              INPUT_OLEH: petugas
+            });
+          }
+        }
+        closeJadwalFormModal();
+        await loadJadwalDokter();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function askNonaktifkanJadwal(idJadwal, namaDokter) {
+      pendingDeleteJadwalId = idJadwal;
+      document.getElementById('confirmDeleteText').textContent =
+        `Jadwal ${namaDokter} akan dinonaktifkan (soft delete). Riwayat tetap tersimpan di sheet LOG.`;
+      const modal = document.getElementById('confirmDeleteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmDeleteModal() {
+      pendingDeleteJadwalId = null;
+      const modal = document.getElementById('confirmDeleteModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function executeDelete() {
+      if (!pendingDeleteJadwalId) return;
+      const btn = document.getElementById('btnDoDelete');
+      btn.disabled = true;
+      try {
+        await apiPost({
+          aksi: 'nonaktifkan_jadwal',
+          ID_JADWAL: pendingDeleteJadwalId,
+          INPUT_OLEH: document.getElementById('inputPetugasJadwal').value.trim() || 'Petugas'
+        });
+        closeConfirmDeleteModal();
+        await loadJadwalDokter();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function refreshAllData() {
+      loadDokterMaster();
+      loadDashboard();
+      loadStatusPelayanan();
+      if (activeMode === 'JADWAL_DOKTER') loadJadwalDokter();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshAllData();
+      autoRefreshTimer = setInterval(() => {
+        loadStatusPelayanan();
+        if (activeMode === 'JADWAL_DOKTER') loadJadwalDokter();
+        else loadDashboard();
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
