@@ -97,7 +97,7 @@
           <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></div>
           <div class="text-xs">
             <div class="font-semibold text-slate-200">Sistem Online</div>
-            <div class="text-[11px] text-slate-400" id="autoRefreshIndicator">WITA · Auto-sync 60 detik</div>
+            <div class="text-xs text-slate-400" id="autoRefreshIndicator">WITA · Auto-sync 60 detik</div>
           </div>
         </div>
       </div>
@@ -205,7 +205,7 @@
             <h2 class="font-bold text-slate-900 text-base sm:text-lg">Daftar Informasi &amp; Izin Pelayanan</h2>
             <span class="bg-sky-50 text-[#0284c7] border border-sky-200 text-xs font-bold px-3 py-1 rounded-full" id="filteredBadge">0 Data</span>
           </div>
-          <span class="text-xs sm:text-sm text-slate-500 font-medium">Format tanggal: DD-MM-YYYY</span>
+          <span class="text-xs sm:text-sm text-slate-500 font-medium">Format tanggal: DD-MM-YYYY · Waktu: WITA</span>
         </div>
         <div class="overflow-x-auto custom-scrollbar">
           <table class="w-full text-left border-collapse">
@@ -230,7 +230,7 @@
         <div class="px-6 py-4 border-b border-emerald-100 bg-emerald-50/40 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-            <h2 class="font-bold text-slate-900 text-base sm:text-lg">Kuota Pasien &amp; Jadwal Praktik (WITA · AM/PM)</h2>
+            <h2 class="font-bold text-slate-900 text-base sm:text-lg">Kuota Pasien &amp; Jadwal Praktik (WITA)</h2>
             <span class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full" id="jadwalFilteredBadge">0 Jadwal</span>
           </div>
           <button class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors" onclick="openJadwalFormModal()" type="button">
@@ -263,7 +263,7 @@
       <div class="flex justify-between items-center bg-[#0a1f38] text-white px-6 py-5">
         <div>
           <h2 class="text-base sm:text-lg font-bold" id="jadwalModalTitle">Input Jadwal Dokter Baru</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Simpan ke sheet JADWAL_DOKTER (WITA · AM/PM) dan catat audit di LOG</p>
+          <p class="text-xs text-slate-400 mt-0.5">Simpan ke sheet JADWAL_DOKTER (format 24 jam WITA) dan catat audit di LOG</p>
         </div>
         <button class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 flex items-center justify-center" onclick="closeJadwalFormModal()" type="button">
           <span class="material-symbols-outlined text-lg">close</span>
@@ -323,7 +323,7 @@
 
         <div>
           <div class="flex items-center justify-between mb-2">
-            <label class="block text-xs font-bold text-slate-600 uppercase">Jam Praktik (WITA · AM/PM)</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase">Jam Praktik (WITA · 24 Jam)</label>
             <button class="inline-flex items-center gap-1 text-xs font-semibold text-[#0284c7] hover:underline" id="btnAddSesi" onclick="addSesiRow()" type="button">
               <span class="material-symbols-outlined text-sm">add</span> Tambah Sesi
             </button>
@@ -394,13 +394,11 @@
       const raw = String(val).trim();
       if (raw.toUpperCase() === 'SAMPAI_INFORMASI') return 'Sampai Informasi';
 
-      // ISO YYYY-MM-DD atau YYYY-MM-DDTHH:mm:ss
       const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (isoMatch) {
         return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
       }
 
-      // DD/MM/YYYY atau DD-MM-YYYY
       const dmyMatch = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
       if (dmyMatch) {
         return `${String(dmyMatch[1]).padStart(2, '0')}-${String(dmyMatch[2]).padStart(2, '0')}-${dmyMatch[3]}`;
@@ -416,42 +414,12 @@
       return raw;
     }
 
-    function to24hTime(val) {
+    function normalizeTime24(val) {
       const raw = String(val || '').trim();
       if (!raw) return '';
-      const m12 = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-      if (m12) {
-        let h = Number(m12[1]);
-        const period = m12[3].toUpperCase();
-        if (period === 'AM' && h === 12) h = 0;
-        if (period === 'PM' && h !== 12) h += 12;
-        return `${String(h).padStart(2, '0')}:${m12[2]}`;
-      }
-      const m24 = raw.match(/^(\d{1,2}):(\d{2})$/);
-      if (m24) return `${String(Number(m24[1])).padStart(2, '0')}:${m24[2]}`;
-      return '';
-    }
-
-    function formatWitaAmPm(val) {
-      const t24 = to24hTime(val);
-      if (!t24) return '';
-      const [hStr, mStr] = t24.split(':');
-      const h24 = Number(hStr);
-      const period = h24 >= 12 ? 'PM' : 'AM';
-      let h12 = h24 % 12;
-      if (h12 === 0) h12 = 12;
-      return `${String(h12).padStart(2, '0')}:${mStr} ${period}`;
-    }
-
-    function splitAmPmParts(val, fallbackHour = '08', fallbackMin = '00', fallbackPeriod = 'AM') {
-      const t24 = to24hTime(val);
-      if (!t24) return { time12: `${fallbackHour}:${fallbackMin}`, period: fallbackPeriod };
-      const [hStr, mStr] = t24.split(':');
-      const h24 = Number(hStr);
-      const period = h24 >= 12 ? 'PM' : 'AM';
-      let h12 = h24 % 12;
-      if (h12 === 0) h12 = 12;
-      return { time12: `${String(h12).padStart(2, '0')}:${mStr}`, period };
+      const m = raw.match(/^(\d{1,2}):(\d{2})/);
+      if (!m) return raw;
+      return `${String(Number(m[1])).padStart(2, '0')}:${m[2]}`;
     }
 
     function setConnectionBadge(ok, label) {
@@ -493,7 +461,7 @@
       if (category === 'JADWAL_DOKTER') {
         activeMode = 'JADWAL_DOKTER';
         document.getElementById('pageHeaderTitle').textContent = 'Kuota Pasien';
-        document.getElementById('pageHeaderSubtitle').textContent = 'Pantau ketersediaan kuota pasien per poli (WITA · AM/PM)';
+        document.getElementById('pageHeaderSubtitle').textContent = 'Pantau ketersediaan kuota pasien per poli (WITA)';
         document.getElementById('infoFilterControls').classList.add('hidden');
         document.getElementById('jadwalFilterControls').classList.remove('hidden');
         document.getElementById('jadwalFilterControls').classList.add('flex');
@@ -567,7 +535,7 @@
       try {
         const rows = await apiGet({ aksi: 'get_status_pelayanan' });
         document.getElementById('statusPelayananCount').textContent = `${rows.length} Selesai`;
-        document.getElementById('statusPelayananUpdated').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA';
+        document.getElementById('statusPelayananUpdated').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' WITA';
         const box = document.getElementById('statusPelayananList');
         if (!rows.length) {
           box.innerHTML = '<div class="text-sm text-slate-400 col-span-full">Belum ada laporan praktik selesai hari ini.</div>';
@@ -579,7 +547,7 @@
               <div class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(r.dokter)}</div>
               <div class="text-xs sm:text-sm text-slate-600 mt-0.5">${escapeHtml(r.poli)} · <span class="font-semibold text-emerald-700">${escapeHtml(r.sesi)}</span></div>
             </div>
-            <span class="text-xs font-mono font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg">${escapeHtml(formatWitaAmPm(r.jam) || r.jam || 'SELESAI')}</span>
+            <span class="text-xs font-mono font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg">${escapeHtml(normalizeTime24(r.jam) || 'SELESAI')} WITA</span>
           </div>
         `).join('');
       } catch (err) {
@@ -683,11 +651,9 @@
         const chips = (item.HARI || []).map(h =>
           `<span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mr-1 mb-1">${escapeHtml(h)}</span>`
         ).join('');
-        const mulaiAmPm = item.JAM_MULAI_AMPM || formatWitaAmPm(item.JAM_MULAI);
-        const selesaiAmPm = item.SAMPAI_SELESAI === 'YA'
-          ? 'Selesai'
-          : (item.JAM_SELESAI_AMPM || formatWitaAmPm(item.JAM_SELESAI));
-        const jamText = `${escapeHtml(mulaiAmPm)} - ${escapeHtml(selesaiAmPm)} WITA (${escapeHtml(item.LABEL_WAKTU)})`;
+        const jamMulai = normalizeTime24(item.JAM_MULAI);
+        const jamSelesai = item.SAMPAI_SELESAI === 'YA' ? 'Selesai' : normalizeTime24(item.JAM_SELESAI);
+        const jamText = `${escapeHtml(jamMulai)} - ${escapeHtml(jamSelesai)} WITA (${escapeHtml(item.LABEL_WAKTU)})`;
 
         const kuotaText = item.TANPA_BATAS === 'YA'
           ? '<span class="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">Tanpa Batas</span>'
@@ -721,8 +687,6 @@
     }
 
     function createSesiRowHtml(index, mulai = '08:00', selesai = '12:00', sampaiSelesai = false) {
-      const m = splitAmPmParts(mulai, '08', '00', 'AM');
-      const s = splitAmPmParts(selesai, '12', '00', 'PM');
       return `
         <div class="sesi-item bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -731,30 +695,18 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div>
-              <label class="block text-xs font-semibold text-slate-500 mb-1">Jam Mulai (AM/PM WITA)</label>
-              <div class="flex gap-1.5">
-                <input class="sesi-mulai w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" placeholder="08:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" required type="text" value="${m.time12}">
-                <select class="sesi-mulai-ampm bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold">
-                  <option value="AM" ${m.period === 'AM' ? 'selected' : ''}>AM</option>
-                  <option value="PM" ${m.period === 'PM' ? 'selected' : ''}>PM</option>
-                </select>
-              </div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Jam Mulai (WITA)</label>
+              <input class="sesi-mulai w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" required type="time" value="${normalizeTime24(mulai)}">
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-semibold text-slate-500">Jam Selesai (AM/PM WITA)</label>
+                <label class="block text-xs font-semibold text-slate-500">Jam Selesai (WITA)</label>
                 <label class="inline-flex items-center gap-1 text-xs text-slate-500 cursor-pointer">
                   <input class="sesi-selesai-cb rounded border-slate-300" onchange="toggleRowSampaiSelesai(this)" type="checkbox" ${sampaiSelesai ? 'checked' : ''}>
                   <span>Sampai Selesai</span>
                 </label>
               </div>
-              <div class="flex gap-1.5">
-                <input class="sesi-selesai w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono disabled:opacity-50" placeholder="12:00" pattern="^(0?[1-9]|1[0-2]):[0-5][0-9]$" type="text" value="${sampaiSelesai ? '' : s.time12}" ${sampaiSelesai ? 'disabled' : ''}>
-                <select class="sesi-selesai-ampm bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold disabled:opacity-50" ${sampaiSelesai ? 'disabled' : ''}>
-                  <option value="AM" ${s.period === 'AM' ? 'selected' : ''}>AM</option>
-                  <option value="PM" ${s.period === 'PM' ? 'selected' : ''}>PM</option>
-                </select>
-              </div>
+              <input class="sesi-selesai w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono disabled:opacity-50" type="time" value="${sampaiSelesai ? '' : normalizeTime24(selesai)}" ${sampaiSelesai ? 'disabled' : ''}>
             </div>
           </div>
         </div>
@@ -774,11 +726,8 @@
     }
 
     function toggleRowSampaiSelesai(cb) {
-      const item = cb.closest('.sesi-item');
-      const input = item.querySelector('.sesi-selesai');
-      const sel = item.querySelector('.sesi-selesai-ampm');
+      const input = cb.closest('.sesi-item').querySelector('.sesi-selesai');
       input.disabled = cb.checked;
-      sel.disabled = cb.checked;
       if (cb.checked) input.value = '';
     }
 
@@ -876,19 +825,11 @@
       const petugas = document.getElementById('inputPetugasJadwal').value.trim() || 'Petugas';
 
       const hari = Array.from(document.querySelectorAll('input[name="hariPraktik"]:checked')).map(cb => cb.value);
-      const sesiRows = Array.from(document.querySelectorAll('#sesiList .sesi-item')).map(row => {
-        const mulaiRaw = row.querySelector('.sesi-mulai').value.trim();
-        const mulaiPeriod = row.querySelector('.sesi-mulai-ampm').value;
-        const selesaiRaw = row.querySelector('.sesi-selesai').value.trim();
-        const selesaiPeriod = row.querySelector('.sesi-selesai-ampm').value;
-        const sampaiSelesai = row.querySelector('.sesi-selesai-cb').checked;
-
-        return {
-          jamMulai: to24hTime(`${mulaiRaw} ${mulaiPeriod}`),
-          jamSelesai: sampaiSelesai ? '' : to24hTime(`${selesaiRaw} ${selesaiPeriod}`),
-          sampaiSelesai
-        };
-      });
+      const sesiRows = Array.from(document.querySelectorAll('#sesiList .sesi-item')).map(row => ({
+        jamMulai: row.querySelector('.sesi-mulai').value,
+        jamSelesai: row.querySelector('.sesi-selesai').value,
+        sampaiSelesai: row.querySelector('.sesi-selesai-cb').checked
+      }));
 
       if (!idDokter) {
         errEl.textContent = 'Pilih dokter terlebih dahulu.';
