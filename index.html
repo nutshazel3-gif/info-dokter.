@@ -834,6 +834,23 @@
       return '<span class="text-slate-400">Belum diisi</span>';
     }
 
+    // Kolom ringkas dashboard utama: isinya mengikuti jenis informasi
+    function getInfoTerbaruHtml(item) {
+      const jenis = String(item.JENIS_INFORMASI || '').toUpperCase();
+      const baris = (label, isi) =>
+        `<div class="mb-1 last:mb-0"><span class="block text-[11px] font-bold uppercase text-slate-400">${label}</span>${isi}</div>`;
+
+      if (jenis === 'DOKTER_IZIN') {
+        return baris('Mulai praktek', `<span class="font-mono font-bold text-emerald-700">${escapeHtml(getTanggalMulaiPraktek(item))}</span>`);
+      }
+      if (jenis === 'PERUBAHAN_JAM') return baris('Jam baru', getJamBaruHtml(item));
+      if (jenis === 'PERUBAHAN_KUOTA') {
+        return baris('Kuota baru', getKuotaBaruHtml(item)) +
+          (getJamBaru(item) ? baris('Jam baru', getJamBaruHtml(item)) : '');
+      }
+      return '-';
+    }
+
     function renderInformasiTable() {
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const status = document.getElementById('statusFilter').value;
@@ -854,7 +871,8 @@
 
       // Kolom khusus untuk menu Izin Pelayanan dan Perubahan Kuota
       const kolom = ['DOKTER', 'POLIKLINIK', 'JENIS INFORMASI', 'MASA BERLAKU'];
-      if (cat === 'DOKTER_IZIN' || cat === 'SEMUA') kolom.push('MULAI PRAKTEK');
+      if (cat === 'DOKTER_IZIN') kolom.push('MULAI PRAKTEK');
+      if (cat === 'SEMUA') kolom.push('INFO TERBARU');
       if (cat === 'PERUBAHAN_KUOTA') kolom.push('JAM PRAKTEK BARU', 'KUOTA TERBARU');
       if (cat === 'PERUBAHAN_JAM') kolom.push('JAM PRAKTEK BARU');
       kolom.push('KETERANGAN', 'STATUS');
@@ -876,9 +894,10 @@
         const masaBerlaku = item.TGL_SELESAI ? `${tglMulai} s/d ${tglSelesai}` : tglMulai;
 
         let kolomTambahan = '';
-        if (cat === 'DOKTER_IZIN' || cat === 'SEMUA') {
-          const izin = String(item.JENIS_INFORMASI || '').toUpperCase() === 'DOKTER_IZIN';
-          kolomTambahan = `<td class="px-6 py-4 text-sm font-mono font-bold text-emerald-700 whitespace-nowrap">${escapeHtml(izin ? getTanggalMulaiPraktek(item) : '-')}</td>`;
+        if (cat === 'SEMUA') {
+          kolomTambahan = `<td class="px-6 py-4 text-sm whitespace-nowrap">${getInfoTerbaruHtml(item)}</td>`;
+        } else if (cat === 'DOKTER_IZIN') {
+          kolomTambahan = `<td class="px-6 py-4 text-sm font-mono font-bold text-emerald-700 whitespace-nowrap">${escapeHtml(getTanggalMulaiPraktek(item))}</td>`;
         } else if (cat === 'PERUBAHAN_JAM') {
           kolomTambahan = `<td class="px-6 py-4 text-sm whitespace-nowrap">${getJamBaruHtml(item)}</td>`;
         } else if (cat === 'PERUBAHAN_KUOTA') {
