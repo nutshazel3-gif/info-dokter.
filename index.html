@@ -771,15 +771,55 @@
       return `${formatJam(mulai)}${akhir ? ' - ' + akhir : ''} WITA`;
     }
 
-    function getJamBaruHtml(item) {
-      const baru = jamRange(
-        pickField(item, ['JAM_MULAI_BARU', 'JAM_BARU', 'JAM_PRAKTEK_BARU', 'JAM_PRAKTIK_BARU', 'JAM_MULAI']),
-        pickField(item, ['JAM_SELESAI_BARU', 'JAM_SELESAI']),
-        item.SAMPAI_SELESAI
-      );
-      if (baru) return `<span class="font-mono font-bold text-emerald-700">${escapeHtml(baru)}</span>`;
+    // Kumpulkan semua kolom data, termasuk yang berada di dalam DETAIL
+    function semuaKolom(obj, hasil = []) {
+      Object.entries(obj || {}).forEach(([k, v]) => {
+        if (v && typeof v === 'object') semuaKolom(v, hasil);
+        else if (String(v ?? '').trim() !== '') hasil.push([k.toUpperCase(), String(v).trim()]);
+      });
+      return hasil;
+    }
 
-      return '<span class="text-slate-400">Belum diisi</span>';
+    function ambilJam(val) {
+      // Nilai jam dari Google Sheets kadang terkirim sebagai tanggal 1899-12-30T...Z
+      if (/^\d{4}-\d{2}-\d{2}T/.test(val)) {
+        const d = new Date(val);
+        return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      }
+      const m = String(val).match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
+      return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+    }
+
+    function getJamBaru(item) {
+      const kolomJam = semuaKolom(item).filter(([k]) => k.includes('JAM') && !/LAMA|AWAL|SEBELUM|INPUT|UPDATE/.test(k));
+      // Kolom berakhiran BARU diutamakan
+      kolomJam.sort((a, b) => Number(b[0].includes('BARU')) - Number(a[0].includes('BARU')));
+
+      const selesai = kolomJam.find(([k]) => k.includes('SELESAI') && !k.includes('SAMPAI'));
+      const mulai = kolomJam.find(([k]) => !k.includes('SELESAI'));
+      if (mulai) {
+        // Satu kolom bisa sudah berisi rentang, mis. "10.00 - 12.00"
+        const rentang = mulai[1].match(/\d{1,2}[:.]\d{2}\s*(?:-|–|s\/d|sampai)\s*(?:\d{1,2}[:.]\d{2}|selesai)/i);
+        if (rentang) return `${rentang[0].replace(/\./g, ':')} WITA`;
+        const awal = ambilJam(mulai[1]);
+        const akhir = item.SAMPAI_SELESAI === 'YA' ? 'Selesai' : (selesai ? ambilJam(selesai[1]) : '');
+        if (awal) return `${awal}${akhir ? ' - ' + akhir : ''} WITA`;
+      }
+
+      // Cadangan: jam yang ditulis di kolom keterangan
+      // Tanggal (mis. 24.12.2026) dibuang dulu agar tidak terbaca sebagai jam
+      const ket = String(item.KETERANGAN || '')
+        .replace(/\b\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\b/g, ' ')
+        .split(/menjadi|jadi/i).pop();
+      const cocok = ket.match(/\b(?:[01]?\d|2[0-3])[:.][0-5]\d(?:\s*(?:-|–|s\/d|sampai)\s*(?:(?:[01]?\d|2[0-3])[:.][0-5]\d|selesai))?/gi);
+      return cocok ? `${cocok[cocok.length - 1].replace(/\./g, ':')} WITA` : '';
+    }
+
+    function getJamBaruHtml(item) {
+      const baru = getJamBaru(item);
+      return baru
+        ? `<span class="font-mono font-bold text-emerald-700">${escapeHtml(baru)}</span>`
+        : '<span class="text-slate-400">Belum diisi</span>';
     }
 
     function getKuotaBaruHtml(item) {
@@ -814,12 +854,12 @@
 
       // Kolom khusus untuk menu Izin Pelayanan dan Perubahan Kuota
       const kolom = ['DOKTER', 'POLIKLINIK', 'JENIS INFORMASI', 'MASA BERLAKU'];
-      if (cat === 'DOKTER_IZIN') kolom.push('MULAI PRAKTEK');
+      if (cat === 'DOKTER_IZIN' || cat === 'SEMUA') kolom.push('MULAI PRAKTEK');
       if (cat === 'PERUBAHAN_KUOTA') kolom.push('JAM PRAKTEK BARU', 'KUOTA TERBARU');
+      if (cat === 'PERUBAHAN_JAM') kolom.push('JAM PRAKTEK BARU');
       kolom.push('KETERANGAN', 'STATUS');
-      if (cat !== 'DOKTER_IZIN') kolom.push('ID');
       document.getElementById('infoTableHead').innerHTML =
-        kolom.map(k => `<th class="px-6 py-4${k === 'ID' ? ' text-center' : ''}">${k}</th>`).join('');
+        kolom.map(k => `<th class="px-6 py-4">${k}</th>`).join('');
 
       if (!filtered.length) {
         tbody.innerHTML = '<tr><td colspan="' + kolom.length + '" class="px-6 py-10 text-center text-slate-400 text-sm">Tidak ada informasi yang sesuai filter.</td></tr>';
@@ -836,8 +876,11 @@
         const masaBerlaku = item.TGL_SELESAI ? `${tglMulai} s/d ${tglSelesai}` : tglMulai;
 
         let kolomTambahan = '';
-        if (cat === 'DOKTER_IZIN') {
-          kolomTambahan = `<td class="px-6 py-4 text-sm font-mono font-bold text-emerald-700 whitespace-nowrap">${escapeHtml(getTanggalMulaiPraktek(item))}</td>`;
+        if (cat === 'DOKTER_IZIN' || cat === 'SEMUA') {
+          const izin = String(item.JENIS_INFORMASI || '').toUpperCase() === 'DOKTER_IZIN';
+          kolomTambahan = `<td class="px-6 py-4 text-sm font-mono font-bold text-emerald-700 whitespace-nowrap">${escapeHtml(izin ? getTanggalMulaiPraktek(item) : '-')}</td>`;
+        } else if (cat === 'PERUBAHAN_JAM') {
+          kolomTambahan = `<td class="px-6 py-4 text-sm whitespace-nowrap">${getJamBaruHtml(item)}</td>`;
         } else if (cat === 'PERUBAHAN_KUOTA') {
           kolomTambahan = `<td class="px-6 py-4 text-sm whitespace-nowrap">${getJamBaruHtml(item)}</td>
             <td class="px-6 py-4 text-sm whitespace-nowrap">${getKuotaBaruHtml(item)}</td>`;
@@ -852,7 +895,6 @@
             ${kolomTambahan}
             <td class="px-6 py-4 text-sm text-slate-700">${escapeHtml(item.KETERANGAN || '-')}</td>
             <td class="px-6 py-4 whitespace-nowrap">${badge}</td>
-            ${cat === 'DOKTER_IZIN' ? '' : `<td class="px-6 py-4 text-center text-xs font-mono text-slate-500">${escapeHtml(item.ID_INFORMASI)}</td>`}
           </tr>
         `;
       }).join('');
